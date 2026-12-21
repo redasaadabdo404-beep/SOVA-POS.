@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#201b16">
+  <meta name="description" content="SOVA CAFE Point of Sale">
+  <title>SOVA POS</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">S</span><div><b>SOVA CAFE</b><small>POINT OF SALE</small></div></div>
+    <div class="top-actions">
+      <span id="connection" class="connection">● جاري الفحص</span>
+      <button id="syncBtn" class="secondary">مزامنة الآن <span id="pendingCount">0</span></button>
+      <button id="logoutBtn" class="ghost" hidden>خروج</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="loginScreen" class="login-wrap">
+      <div class="login-card">
+        <div class="login-logo">S</div>
+        <p class="eyebrow">SOVA CAFE</p>
+        <h1>تسجيل دخول الكاشير</h1>
+        <p class="muted">سجّل الدخول أول مرة مع وجود الإنترنت. بعد ذلك تقدر تفتح شاشة البيع بدون إنترنت على نفس الجهاز.</p>
+        <form id="loginForm">
+          <label>البريد الإلكتروني<input id="email" type="email" autocomplete="username" required></label>
+          <label>كلمة المرور<input id="password" type="password" autocomplete="current-password" required></label>
+          <button class="primary full" type="submit">دخول</button>
+          <p id="loginMessage" class="message"></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="posScreen" hidden>
+      <div class="welcome-row">
+        <div><p class="eyebrow">نقطة البيع</p><h1>أهلاً بيك في SOVA</h1><p class="muted">اختار المنتجات واضغط إضافة للفاتورة.</p></div>
+        <div class="today-box"><small>طلبات تنتظر المزامنة</small><b id="pendingBig">0</b></div>
+      </div>
+      <div class="pos-layout">
+        <section class="menu-area">
+          <div id="categories" class="categories"></div>
+          <div id="productGrid" class="product-grid"><div class="empty">جاري تحميل المنيو...</div></div>
+        </section>
+        <aside class="ticket">
+          <div class="ticket-head"><div><p class="eyebrow">الفاتورة الحالية</p><h2>طلب جديد</h2></div><button id="clearCart" class="ghost">تفريغ</button></div>
+          <div id="cartItems" class="cart-items"><div class="empty">الفاتورة فاضية</div></div>
+          <div class="ticket-bottom">
+            <div class="total-line"><span>الإجمالي</span><strong id="total">0 ج.م</strong></div>
+            <button id="checkoutBtn" class="primary full" disabled>تأكيد وحفظ الطلب</button>
+            <p class="tiny muted">لو الإنترنت فاصل، الطلب هيتحفظ على الجهاز وينتظر المزامنة.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div id="checkoutModal" class="modal" hidden>
+    <form id="checkoutForm" class="modal-card">
+      <button type="button" id="closeModal" class="modal-close">×</button>
+      <p class="eyebrow">إتمام البيع</p><h2>بيانات الطلب</h2>
+      <label>اسم العميل<input id="customer" value="عميل نقدي" required></label>
+      <label>رقم الهاتف (اختياري)<input id="phone" inputmode="tel"></label>
+      <label>نوع الطلب
+        <select id="orderType"><option value="داخل الكافيه">داخل الكافيه</option><option value="تيك أواي">تيك أواي</option><option value="دليفري">دليفري</option></select>
+      </label>
+      <label>رقم الترابيزة / العنوان<input id="tableAddress"></label>
+      <label>ملاحظات<input id="notes"></label>
+      <button class="primary full" type="submit">حفظ الفاتورة</button>
+      <p id="checkoutMessage" class="message"></p>
+    </form>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+  <footer>© SOVA CAFE · نظام الكاشير</footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

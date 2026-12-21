@@ -1,0 +1,13 @@
+{
+  "name": "SOVA CAFE POS",
+  "short_name": "SOVA POS",
+  "description": "SOVA CAFE Point of Sale",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f0e8",
+  "theme_color": "#211c17",
+  "icons": [
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
