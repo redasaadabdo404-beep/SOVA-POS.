@@ -675,12 +675,7 @@ function printDoc(title, body, existingWindow = null) {
   const win = existingWindow || window.open('', '_blank', 'width=420,height=700');
 
   if (!win) {
-    toast('اسمح بالنوافذ المنبثقة للطباعة');
-    return;
-  }
-
-  if (!win) {
-    toast('تم حفظ البيع، لكن المتصفح منع نافذة الطباعة. اسمح بالنوافذ المنبثقة.');
+    toast('تم حفظ البيع، لكن المتصفح منع نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم اطبع الفاتورة من سجل الطلبات.');
     return;
   }
 
