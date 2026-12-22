@@ -1,77 +1,21 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#201b16">
-  <meta name="description" content="SOVA CAFE Point of Sale">
-  <title>SOVA POS</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=sova-pos-fix-20261222">
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark">S</span><div><b>SOVA CAFE</b><small>POINT OF SALE</small></div></div>
-    <div class="top-actions">
-      <span id="connection" class="connection">● جاري الفحص</span>
-      <button id="syncBtn" class="secondary">مزامنة الآن <span id="pendingCount">0</span></button>
-      <button id="logoutBtn" class="ghost" hidden>خروج</button>
-    </div>
-  </header>
-  <main>
-    <section id="loginScreen" class="login-wrap">
-      <div class="login-card">
-        <div class="login-logo">S</div>
-        <p class="eyebrow">SOVA CAFE</p>
-        <h1>تسجيل دخول الكاشير</h1>
-        <p class="muted">سجّل الدخول أول مرة مع وجود الإنترنت. بعد ذلك تقدر تفتح شاشة البيع بدون إنترنت على نفس الجهاز.</p>
-        <form id="loginForm">
-          <label>البريد الإلكتروني<input id="email" type="email" autocomplete="username" required></label>
-          <label>كلمة المرور<input id="password" type="password" autocomplete="current-password" required></label>
-          <button class="primary full" type="submit">دخول</button>
-          <p id="loginMessage" class="message"></p>
-        </form>
-      </div>
-    </section>
-    <section id="posScreen" hidden>
-      <div class="welcome-row">
-        <div><p class="eyebrow">نقطة البيع</p><h1>أهلاً بيك في SOVA</h1><p class="muted">اختار المنتجات واضغط إضافة للفاتورة.</p></div>
-        <div class="today-box"><small>طلبات تنتظر المزامنة</small><b id="pendingBig">0</b></div>
-      </div>
-      <div class="pos-layout">
-        <section class="menu-area">
-          <div id="categories" class="categories"></div>
-          <div id="productGrid" class="product-grid"><div class="empty">جاري تحميل المنيو...</div></div>
-        </section>
-        <aside class="ticket">
-          <div class="ticket-head"><div><p class="eyebrow">الفاتورة الحالية</p><h2>طلب جديد</h2></div><button id="clearCart" class="ghost">تفريغ</button></div>
-          <div id="cartItems" class="cart-items"><div class="empty">الفاتورة فاضية</div></div>
-          <div class="ticket-bottom">
-            <div class="total-line"><span>الإجمالي</span><strong id="total">0 ج.م</strong></div>
-            <button id="checkoutBtn" class="primary full" disabled>تأكيد وحفظ الطلب</button>
-            <p class="tiny muted">لو الإنترنت فاصل، الطلب هيتحفظ على الجهاز وينتظر المزامنة.</p>
-          </div>
-        </aside>
-      </div>
-    </section>
-  </main>
-  <div id="checkoutModal" class="modal" hidden>
-    <form id="checkoutForm" class="modal-card">
-      <button type="button" id="closeModal" class="modal-close">×</button>
-      <p class="eyebrow">إتمام البيع</p><h2>بيانات الطلب</h2>
-      <label>اسم العميل<input id="customer" value="عميل نقدي" required></label>
-      <label>رقم الهاتف (اختياري)<input id="phone" inputmode="tel"></label>
-      <label>نوع الطلب
-        <select id="orderType"><option value="داخل الكافيه">داخل الكافيه</option><option value="تيك أواي">تيك أواي</option><option value="دليفري">دليفري</option></select>
-      </label>
-      <label>رقم الترابيزة / العنوان<input id="tableAddress"></label>
-      <label>ملاحظات<input id="notes"></label>
-      <button class="primary full" type="submit">حفظ الفاتورة</button>
-      <p id="checkoutMessage" class="message"></p>
-    </form>
-  </div>
-  <div id="toast" class="toast" role="status"></div>
-  <footer>© SOVA CAFE · نظام الكاشير</footer>
-  <script type="module" src="app.js?v=sova-pos-fix-20261222"></script>
-</body>
-</html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#211c17"><meta name="description" content="SOVA CAFE POS"><title>SOVA POS | نظام الكاشير</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=full-20261222"><script type="module" src="app.js?v=full-20261222"></script>
+</head><body>
+<header class="topbar"><div class="brand"><div class="mark">S</div><div><b>SOVA CAFE</b><small>POINT OF SALE · MANAGEMENT</small></div></div><div class="topright"><span id="netState" class="net">● جاري الفحص</span><span id="userLabel" class="user-label"></span><button id="logoutBtn" class="btn dark" hidden>خروج</button></div></header>
+<section id="loginScreen" class="login-shell"><form id="loginForm" class="login-card"><div class="mark big">S</div><p class="eyebrow">SOVA CAFE · STAFF ACCESS</p><h1>تسجيل دخول الفريق</h1><p class="muted">سجّل الدخول بحسابك المعتمد على Supabase.</p><label>البريد الإلكتروني<input id="email" type="email" required autocomplete="username"></label><label>كلمة المرور<input id="password" type="password" required autocomplete="current-password"></label><button class="btn primary wide" type="submit">دخول النظام</button><p id="loginMsg" class="msg"></p></form></section>
+<main id="app" hidden>
+<div class="welcome"><div><p class="eyebrow">لوحة تشغيل SOVA</p><h1>أهلاً بيك 👋</h1><p class="muted">الكاشير والمنيو والطلبات في مكان واحد.</p></div><div class="datebox"><small>حالة الاتصال</small><b id="connectionText">متصل</b></div></div>
+<nav class="tabs" id="tabs"><button class="tab active" data-view="cash">الكاشير</button><button class="tab" data-view="orders">الطلبات</button><button class="tab" data-view="kitchen">شاشة المطبخ</button><button class="tab manager-only" data-view="menu">إدارة المنيو</button><button class="tab manager-only" data-view="reports">التقارير</button><button class="tab manager-only" data-view="staff">الفريق والصلاحيات</button></nav>
+<section id="view-cash" class="view active"><div class="cash-layout"><div class="menu-panel"><div class="section-head"><div><h2>المنيو</h2><p class="muted">المنتجات النشطة من منيو SOVA الحالية</p></div><button id="refreshProducts" class="btn light">تحديث المنيو</button></div><div id="categories" class="categories"></div><div id="productGrid" class="products"><div class="empty">جاري تحميل المنتجات...</div></div></div><aside class="bill"><div class="section-head"><div><p class="eyebrow">CURRENT TICKET</p><h2>الفاتورة الحالية</h2></div><button id="clearCart" class="btn light small">تفريغ</button></div><div id="cartItems" class="cart-items"><div class="empty">اختار منتجات من المنيو</div></div><div class="bill-foot"><label>خصم الفاتورة (ج.م)<input id="discount" type="number" min="0" value="0"></label><div class="sumrow"><span>الإجمالي قبل الخصم</span><b id="subtotal">0 ج.م</b></div><div class="sumrow"><span>الخصم</span><b id="discountView">0 ج.م</b></div><div class="sumrow total"><span>المطلوب</span><b id="grandTotal">0 ج.م</b></div><button id="checkoutBtn" class="btn primary wide" disabled>تأكيد البيع والطباعة</button><p class="tiny muted">تقدر تحفظ الفاتورة محليًا لو الإنترنت فصل.</p></div></aside></div></section>
+<section id="view-orders" class="view"><div class="section-head"><div><h2>كل الطلبات</h2><p class="muted">طلبات الموقع والكاشير في نفس جدول الطلبات.</p></div><button class="btn light" id="refreshOrders">تحديث</button></div><div id="ordersList" class="table-wrap"><div class="empty">جاري تحميل الطلبات...</div></div></section>
+<section id="view-kitchen" class="view"><div class="section-head"><div><h2>شاشة المطبخ والتحضير</h2><p class="muted">تابع الجديد وغيّر حالة الطلب واطبع تذكرة التحضير.</p></div><button class="btn light" id="refreshKitchen">تحديث الطلبات</button></div><div id="kitchenList" class="kitchen-grid"></div></section>
+<section id="view-menu" class="view"><div class="admin-grid"><form id="productForm" class="panel"><div class="section-head"><div><h2 id="productFormTitle">إضافة منتج</h2><p class="muted">التعديل هنا ينعكس على منيو الموقع والكاشير.</p></div></div><input id="productId" type="hidden"><label>اسم المنتج<input id="productName" required></label><label>القسم<input id="productCategory" list="categoryOptions" required placeholder="مثال: مشروبات ساخنة"><datalist id="categoryOptions"></datalist></label><label>السعر بالجنيه<input id="productPrice" type="number" min="0.01" step="0.01" required></label><label>رابط الصورة<input id="productImage" type="url" placeholder="https://..."></label><button class="btn primary wide" type="submit" id="saveProduct">حفظ المنتج</button><button class="btn light wide" type="button" id="resetProduct">إلغاء / منتج جديد</button><p id="productMsg" class="msg"></p></form><div class="panel"><div class="section-head"><div><h2>إدارة المنتجات</h2><p class="muted">تعديل أو إخفاء أو إعادة إظهار.</p></div><button id="reloadAdminProducts" class="btn light small">تحديث</button></div><div id="adminProducts" class="admin-products"></div></div></div></section>
+<section id="view-reports" class="view"><div class="section-head"><div><h2>تقارير المبيعات</h2><p class="muted">ملخص الطلبات المسجلة في جدول orders.</p></div><button id="refreshReports" class="btn light">تحديث التقارير</button></div><div class="stats"><div class="stat"><small>إجمالي المبيعات</small><b id="salesTotal">0 ج.م</b></div><div class="stat"><small>عدد الطلبات</small><b id="ordersTotal">0</b></div><div class="stat"><small>متوسط الفاتورة</small><b id="averageTotal">0 ج.م</b></div><div class="stat"><small>طلبات جديدة</small><b id="newOrders">0</b></div></div><div class="panel"><h3>آخر المبيعات</h3><div id="salesList" class="table-wrap"></div><p class="tiny muted">الأرباح الصافية تحتاج تسجيل تكلفة شراء كل منتج والمصروفات؛ لا يتم تقديرها من سعر البيع وحده.</p></div></section>
+<section id="view-staff" class="view"><div class="panel"><h2>الفريق والصلاحيات</h2><p class="muted">إدارة حسابات الدخول تتم من Supabase Authentication. صلاحية المدير تعتمد على app_metadata.role = admin أو manager. الكاشير يستخدم حسابًا عاديًا، وشاشة المطبخ متاحة للحسابات المسجلة.</p><div class="role-help"><b>مدير:</b> إضافة وتعديل وإخفاء المنتجات والتقارير وإدارة التشغيل.<br><b>كاشير:</b> إنشاء الفواتير ومتابعة الطلبات والطباعة.<br><b>مطبخ:</b> متابعة الطلبات وتحديث حالتها.</div><a href="https://supabase.com/dashboard/project/lqbdadmjpwtzxwruzxlm/auth/users" target="_blank" rel="noreferrer">فتح إدارة المستخدمين في Supabase ↗</a></div></section>
+</main>
+<div id="checkoutModal" class="modal" hidden><form id="checkoutForm" class="modal-card"><button type="button" id="closeCheckout" class="x">×</button><p class="eyebrow">COMPLETE SALE</p><h2>بيانات الفاتورة</h2><label>اسم العميل<input id="customer" value="عميل نقدي" required></label><label>رقم الهاتف<input id="phone" inputmode="tel"></label><label>نوع الطلب<select id="orderType"><option>داخل الكافيه</option><option>تيك أواي</option><option>دليفري</option></select></label><label id="tableWrap">رقم الترابيزة<input id="tableNumber"></label><label id="addressWrap" hidden>عنوان التوصيل<input id="address"></label><label>طريقة الدفع<select id="payment"><option>نقدي</option><option>فيزا</option><option>محفظة</option></select></label><label>ملاحظات<input id="notes"></label><div class="sumrow total"><span>الإجمالي</span><b id="checkoutTotal">0 ج.م</b></div><button class="btn primary wide" type="submit" id="completeSale">حفظ وطباعة الفاتورة</button><p id="checkoutMsg" class="msg"></p></form></div>
+<div id="toast" class="toast"></div><footer>© SOVA CAFE · POS MANAGEMENT SYSTEM</footer>
+</body></html>
