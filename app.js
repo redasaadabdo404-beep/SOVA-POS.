@@ -15,8 +15,7 @@ function toNumber(value) {
              .replace(/٫/g, '.')
              .replace(/٬/g, ',')
              .replace(/[^0-9.,-]/g, '');
-  if (text.includes(',') && !text.includes('.')) text = text.replace(/,/g, '');
-  else text = text.replace(/,/g, '');
+  text = text.replace(/,/g, '');
   const number = Number(text);
   return Number.isFinite(number) ? number : 0;
 }
@@ -570,19 +569,12 @@ function makeOrder() {
 
   return {
     order_number: `SOVA-POS-${Date.now()}`,
-
     customer: $('customer')?.value.trim() || 'عميل نقدي',
-
     phone: $('phone')?.value.trim() || null,
-
     address: type === 'دليفري' ? address : null,
-
     order_type: type,
-
     method: $('payment')?.value || 'نقدي',
-
     table_number: type === 'داخل الكافيه' ? table : null,
-
     notes: $('notes')?.value.trim() || '',
 
     items: cart.map(p => ({
@@ -593,6 +585,8 @@ function makeOrder() {
       qty: p.qty
     })),
 
+    subtotal: t.sub,
+    discount: t.d,
     total: t.total,
     status: 'جديد'
   };
@@ -684,7 +678,7 @@ if ($('checkoutForm')) {
 }
 
 /* =========================
-   SOVA VIP PRINTING
+   SOVA VIP PREMIUM PRINTING
 ========================= */
 
 function sovaBrand() {
@@ -694,56 +688,47 @@ function sovaBrand() {
         <svg viewBox="0 0 120 120" role="img" aria-label="SOVA CAFE">
           <defs>
             <linearGradient id="sovaGold" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f5dfaa"/>
-              <stop offset="50%" stop-color="#b7955d"/>
-              <stop offset="100%" stop-color="#76552b"/>
+              <stop offset="0%" stop-color="#f8e7bd"/>
+              <stop offset="45%" stop-color="#c49b56"/>
+              <stop offset="100%" stop-color="#785324"/>
             </linearGradient>
           </defs>
 
-          <path
-            d="M60 7 C31 7 12 29 12 60 C12 91 31 113 60 113 C89 113 108 91 108 60 C108 29 89 7 60 7Z"
-            fill="none"
-            stroke="url(#sovaGold)"
-            stroke-width="2.5"
-          />
+          <circle cx="60" cy="60" r="53"
+            fill="none" stroke="url(#sovaGold)" stroke-width="2.5"/>
 
-          <path
-            d="M76 35 C68 24 48 25 39 35 C28 47 39 57 57 61 C78 66 84 77 73 88 C63 98 43 94 34 83"
-            fill="none"
-            stroke="url(#sovaGold)"
-            stroke-width="7"
-            stroke-linecap="round"
-          />
+          <path d="M77 34 C66 23 46 27 39 38
+            C29 52 43 59 60 63
+            C79 67 85 78 72 89
+            C61 99 43 94 34 83"
+            fill="none" stroke="url(#sovaGold)"
+            stroke-width="7" stroke-linecap="round"/>
 
-          <path
-            d="M42 23 C33 14 45 10 41 3 M60 22 C51 12 66 9 61 1 M77 23 C70 14 84 10 79 3"
-            fill="none"
-            stroke="url(#sovaGold)"
-            stroke-width="3"
-            stroke-linecap="round"
-          />
+          <path d="M43 24 C34 14 47 10 42 3
+            M60 22 C51 12 66 9 61 1
+            M77 24 C69 14 84 10 79 3"
+            fill="none" stroke="url(#sovaGold)"
+            stroke-width="3" stroke-linecap="round"/>
 
-          <path
-            d="M27 102 Q60 113 93 102"
-            fill="none"
-            stroke="url(#sovaGold)"
-            stroke-width="1.5"
-          />
+          <path d="M27 102 Q60 113 93 102"
+            fill="none" stroke="url(#sovaGold)" stroke-width="1.5"/>
         </svg>
       </div>
 
       <div class="brand-name">SOVA CAFE</div>
       <div class="brand-sub">✦ CAFE & LOUNGE ✦</div>
       <div class="brand-tag">YOUR MOMENT. YOUR TASTE.</div>
+      <div class="brand-location">منية النصر · مصر</div>
     </div>
   `;
 }
 
 function printDoc(title, body, existingWindow = null) {
-  const win = existingWindow || window.open('', '_blank', 'width=420,height=700');
+  const win = existingWindow ||
+    window.open('', '_blank', 'width=420,height=700');
 
   if (!win) {
-    toast('تم حفظ البيع، لكن المتصفح منع نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم اطبع الفاتورة من سجل الطلبات.');
+    toast('اسمح بالنوافذ المنبثقة لطباعة الفاتورة');
     return;
   }
 
@@ -760,7 +745,7 @@ function printDoc(title, body, existingWindow = null) {
       <style>
         @page {
           size: 80mm auto;
-          margin: 3mm;
+          margin: 2mm;
         }
 
         * {
@@ -768,28 +753,32 @@ function printDoc(title, body, existingWindow = null) {
         }
 
         body {
-          font-family: Tahoma, Arial, sans-serif;
           width: 72mm;
           margin: 0 auto;
-          padding: 5px 2px;
-          color: #211c17;
+          padding: 5px 3px 12px;
+          font-family: Tahoma, Arial, sans-serif;
           font-size: 12px;
+          line-height: 1.65;
+          color: #211c17;
           background: #fff;
           position: relative;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
         }
 
         body:before {
-          content: "S";
+          content: "SOVA";
           position: fixed;
-          top: 35%;
+          top: 40%;
           left: 0;
           right: 0;
           text-align: center;
           font-family: Georgia, serif;
-          font-size: 145px;
-          font-weight: bold;
-          color: rgba(183,149,93,.10);
-          transform: rotate(-15deg);
+          font-size: 52px;
+          font-weight: 900;
+          letter-spacing: 5px;
+          color: rgba(183,149,93,.09);
+          transform: rotate(-25deg);
           z-index: 0;
           pointer-events: none;
         }
@@ -801,15 +790,15 @@ function printDoc(title, body, existingWindow = null) {
 
         .brand {
           text-align: center;
-          padding: 5px 0 10px;
+          padding: 5px 0 12px;
           border-bottom: 2px solid #b7955d;
-          margin-bottom: 10px;
+          margin-bottom: 12px;
         }
 
         .brand-mark {
-          width: 76px;
-          height: 76px;
-          margin: 0 auto 4px;
+          width: 75px;
+          height: 75px;
+          margin: auto;
         }
 
         .brand-mark svg {
@@ -819,11 +808,11 @@ function printDoc(title, body, existingWindow = null) {
 
         .brand-name {
           font-family: Georgia, serif;
-          font-size: 25px;
+          font-size: 27px;
           font-weight: 900;
           letter-spacing: 3px;
           color: #9a773e;
-          line-height: 1.2;
+          line-height: 1.25;
         }
 
         .brand-sub {
@@ -835,67 +824,115 @@ function printDoc(title, body, existingWindow = null) {
 
         .brand-tag {
           font-size: 8px;
-          letter-spacing: 1.4px;
+          letter-spacing: 1.5px;
           color: #9a773e;
           margin-top: 5px;
         }
 
+        .brand-location {
+          font-size: 9px;
+          margin-top: 5px;
+          color: #555;
+        }
+
         h2 {
           text-align: center;
-          margin: 5px 0;
-          color: #9a773e;
           font-size: 17px;
+          color: #9a773e;
+          margin: 7px 0;
         }
 
         p {
           margin: 5px 0;
-          line-height: 1.6;
+          line-height: 1.7;
+          overflow-wrap: anywhere;
+        }
+
+        .invoice-meta {
+          background: #faf7f0;
+          border: 1px solid #e5d8bf;
+          border-radius: 6px;
+          padding: 8px;
+          margin: 9px 0;
         }
 
         .line {
-          border-top: 1px dashed #9a773e;
-          margin: 9px 0;
+          border-top: 1px dashed #b7955d;
+          margin: 10px 0;
+        }
+
+        .items-head {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          gap: 5px;
+          font-weight: bold;
+          padding: 6px 2px;
+          border-bottom: 1px solid #b7955d;
+        }
+
+        .item {
+          padding: 7px 2px;
+          border-bottom: 1px dashed #ddd2c0;
+          break-inside: avoid;
+        }
+
+        .item-name {
+          font-weight: bold;
+          font-size: 12px;
+          margin-bottom: 3px;
+        }
+
+        .item-details {
+          display: flex;
+          justify-content: space-between;
+          gap: 5px;
+          font-size: 11px;
+        }
+
+        .item-details b {
+          white-space: nowrap;
         }
 
         .row {
           display: flex;
           justify-content: space-between;
-          align-items: flex-start;
+          align-items: center;
           gap: 7px;
-          margin: 7px 0;
-          line-height: 1.5;
-        }
-
-        .row span {
-          flex: 1;
+          margin: 6px 0;
         }
 
         .row b {
           white-space: nowrap;
         }
 
-        .center {
-          text-align: center;
-        }
-
-        .small {
-          font-size: 10px;
-        }
-
-        .total {
-          border: 1px solid #b7955d;
-          border-radius: 7px;
-          padding: 9px;
+        .summary {
           margin-top: 10px;
-          background: rgba(183,149,93,.08);
-          font-size: 15px;
+          padding: 9px;
+          border: 1px solid #d7c29d;
+          border-radius: 7px;
+          background: #fcfaf5;
+        }
+
+        .grand-total {
+          margin-top: 8px;
+          padding: 11px 8px;
+          background: #211c17;
+          color: #f5dfaa;
+          border-radius: 6px;
+          font-size: 16px;
+          font-weight: bold;
+        }
+
+        .grand-total .row {
+          margin: 0;
         }
 
         .thanks {
           text-align: center;
           margin-top: 15px;
-          padding-top: 9px;
+          padding-top: 10px;
           border-top: 1px solid #b7955d;
+          font-size: 14px;
           font-weight: bold;
           color: #9a773e;
         }
@@ -909,6 +946,7 @@ function printDoc(title, body, existingWindow = null) {
 
         @media print {
           body {
+            width: 72mm;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
           }
@@ -924,7 +962,7 @@ function printDoc(title, body, existingWindow = null) {
           setTimeout(() => {
             window.print();
             setTimeout(() => window.close(), 900);
-          }, 250);
+          }, 300);
         };
       <\/script>
     </body>
@@ -947,24 +985,52 @@ function printReceipt(order, printWindow = null) {
 
   if (!Array.isArray(items)) items = [];
 
+  const subtotal = Number.isFinite(Number(order.subtotal))
+    ? toNumber(order.subtotal)
+    : items.reduce((sum, item) => {
+        const qty = toNumber(item.quantity || item.qty || 1);
+        return sum + toNumber(item.price) * qty;
+      }, 0);
+
+  const finalTotal = toNumber(order.total);
+
+  const discount = Number.isFinite(Number(order.discount))
+    ? toNumber(order.discount)
+    : Math.max(0, subtotal - finalTotal);
+
   const body = `
     ${sovaBrand()}
 
     <h2>فاتورة بيع</h2>
 
+    <div class="invoice-meta">
+      <p><b>رقم الفاتورة:</b> ${esc(order.order_number || order.id || '-')}</p>
+      <p><b>العميل:</b> ${esc(order.customer || 'عميل نقدي')}</p>
+      <p><b>نوع الطلب:</b> ${esc(order.order_type || '-')}</p>
+      <p><b>طريقة الدفع:</b> ${esc(order.method || '-')}</p>
+
+      ${order.table_number
+        ? `<p><b>رقم الترابيزة:</b> ${esc(order.table_number)}</p>`
+        : ''}
+
+      ${order.phone
+        ? `<p><b>الهاتف:</b> ${esc(order.phone)}</p>`
+        : ''}
+
+      ${order.address
+        ? `<p><b>العنوان:</b> ${esc(order.address)}</p>`
+        : ''}
+
+      <p><b>التاريخ:</b> ${new Date(
+        order.created_at || Date.now()
+      ).toLocaleString('ar-EG')}</p>
+    </div>
+
     <div class="line"></div>
 
-    <p>رقم الفاتورة: ${esc(order.order_number)}</p>
-    <p>العميل: ${esc(order.customer || 'عميل نقدي')}</p>
-    <p>نوع الطلب: ${esc(order.order_type || '-')}</p>
-    <p>طريقة الدفع: ${esc(order.method || '-')}</p>
-    <p>التاريخ: ${new Date().toLocaleString('ar-EG')}</p>
-
-    <div class="line"></div>
-
-    <div class="row">
-      <b>الصنف</b>
-      <b>الإجمالي</b>
+    <div class="items-head">
+      <span>الصنف والتفاصيل</span>
+      <span>الإجمالي</span>
     </div>
 
     ${items.map(item => {
@@ -972,21 +1038,38 @@ function printReceipt(order, printWindow = null) {
       const price = toNumber(item.price);
 
       return `
-        <div class="row">
-          <span>${esc(item.name)} × ${qty}</span>
-          <b>${money(price * qty)}</b>
+        <div class="item">
+          <div class="item-name">${esc(item.name || 'منتج')}</div>
+          <div class="item-details">
+            <span>${qty} × ${money(price)}</span>
+            <b>${money(price * qty)}</b>
+          </div>
         </div>
       `;
     }).join('')}
 
-    <div class="line"></div>
-
-    <div class="total">
+    <div class="summary">
       <div class="row">
-        <b>الإجمالي النهائي</b>
-        <b>${money(order.total)}</b>
+        <span>إجمالي المنتجات</span>
+        <b>${money(subtotal)}</b>
+      </div>
+
+      <div class="row">
+        <span>الخصم</span>
+        <b>${money(discount)}</b>
       </div>
     </div>
+
+    <div class="grand-total">
+      <div class="row">
+        <span>الصافي المطلوب</span>
+        <b>${money(finalTotal)}</b>
+      </div>
+    </div>
+
+    ${order.notes
+      ? `<p><b>ملاحظات:</b> ${esc(order.notes)}</p>`
+      : ''}
 
     <div class="thanks">
       شكراً لزيارتكم ❤️
@@ -994,10 +1077,12 @@ function printReceipt(order, printWindow = null) {
 
     <div class="footer">
       SOVA CAFE · YOUR MOMENT. YOUR TASTE.
+      <br>
+      نتمنى لكم يوماً سعيداً
     </div>
   `;
 
-  printDoc('SOVA CAFE - Receipt', body, printWindow);
+  printDoc('SOVA CAFE - Premium Receipt', body, printWindow);
 }
 
 function printKitchen(order) {
@@ -1888,4 +1973,4 @@ const channel = supabase
       if (appStarted) loadOrders();
     }
   )
-  .subscribe();
+  .subscribe(); 
