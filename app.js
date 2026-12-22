@@ -1,4 +1,3 @@
-
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
@@ -164,7 +163,6 @@ function showApp() {
 
   setOnline();
 
-  // تحميل الأقسام والطلبات لا يمنع ظهور لوحة الكاشير
   loadProducts().catch(err => {
     console.error('Products loading error:', err);
   });
@@ -606,14 +604,17 @@ if ($('checkoutForm')) {
     if (!cart.length) return;
 
     const order = makeOrder();
+
     if (!Number.isFinite(order.total) || order.total < 0) {
       msg('checkoutMsg', 'راجع أسعار المنتجات والخصم قبل الحفظ');
       return;
     }
+
     if (order.order_type === 'داخل الكافيه' && !order.table_number) {
       msg('checkoutMsg', 'اكتب رقم الترابيزة');
       return;
     }
+
     if (order.order_type === 'دليفري' && !order.address) {
       msg('checkoutMsg', 'اكتب عنوان التوصيل');
       return;
@@ -621,14 +622,18 @@ if ($('checkoutForm')) {
 
     const button = $('completeSale');
     const oldText = button?.textContent || 'حفظ وطباعة الفاتورة';
-    // فتح نافذة الطباعة قبل انتظار الشبكة حتى لا يمنعها متصفح الهاتف.
+
     let printWindow = null;
-    try { printWindow = window.open('', '_blank', 'width=420,height=700'); } catch (_) {}
+
+    try {
+      printWindow = window.open('', '_blank', 'width=420,height=700');
+    } catch (_) {}
 
     if (button) {
       button.disabled = true;
       button.textContent = 'جاري حفظ البيع...';
     }
+
     msg('checkoutMsg', 'جاري حفظ الطلب، من فضلك ما تقفلش الصفحة...');
 
     try {
@@ -644,20 +649,31 @@ if ($('checkoutForm')) {
 
       cart = [];
       renderCart();
+
       $('checkoutForm').reset();
+
       if ($('customer')) $('customer').value = 'عميل نقدي';
       if ($('discount')) $('discount').value = '0';
+
       updateOrderType();
       safeSetHidden('checkoutModal', true);
 
       printReceipt(order, printWindow);
+
       loadOrders().catch(err => console.error('LOAD ORDERS AFTER SALE:', err));
+
       msg('checkoutMsg', '');
+
     } catch (err) {
       console.error('CHECKOUT ERROR:', err);
-      if (printWindow && !printWindow.closed) printWindow.close();
+
+      if (printWindow && !printWindow.closed) {
+        printWindow.close();
+      }
+
       msg('checkoutMsg', 'تعذر حفظ الطلب: ' + (err?.message || 'خطأ غير معروف'));
       toast('البيع لم يُحفظ؛ راجع رسالة الخطأ');
+
     } finally {
       if (button) {
         button.disabled = false;
@@ -668,8 +684,60 @@ if ($('checkoutForm')) {
 }
 
 /* =========================
-   PRINTING
+   SOVA VIP PRINTING
 ========================= */
+
+function sovaBrand() {
+  return `
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 120 120" role="img" aria-label="SOVA CAFE">
+          <defs>
+            <linearGradient id="sovaGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f5dfaa"/>
+              <stop offset="50%" stop-color="#b7955d"/>
+              <stop offset="100%" stop-color="#76552b"/>
+            </linearGradient>
+          </defs>
+
+          <path
+            d="M60 7 C31 7 12 29 12 60 C12 91 31 113 60 113 C89 113 108 91 108 60 C108 29 89 7 60 7Z"
+            fill="none"
+            stroke="url(#sovaGold)"
+            stroke-width="2.5"
+          />
+
+          <path
+            d="M76 35 C68 24 48 25 39 35 C28 47 39 57 57 61 C78 66 84 77 73 88 C63 98 43 94 34 83"
+            fill="none"
+            stroke="url(#sovaGold)"
+            stroke-width="7"
+            stroke-linecap="round"
+          />
+
+          <path
+            d="M42 23 C33 14 45 10 41 3 M60 22 C51 12 66 9 61 1 M77 23 C70 14 84 10 79 3"
+            fill="none"
+            stroke="url(#sovaGold)"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+
+          <path
+            d="M27 102 Q60 113 93 102"
+            fill="none"
+            stroke="url(#sovaGold)"
+            stroke-width="1.5"
+          />
+        </svg>
+      </div>
+
+      <div class="brand-name">SOVA CAFE</div>
+      <div class="brand-sub">✦ CAFE & LOUNGE ✦</div>
+      <div class="brand-tag">YOUR MOMENT. YOUR TASTE.</div>
+    </div>
+  `;
+}
 
 function printDoc(title, body, existingWindow = null) {
   const win = existingWindow || window.open('', '_blank', 'width=420,height=700');
@@ -679,38 +747,49 @@ function printDoc(title, body, existingWindow = null) {
     return;
   }
 
+  win.document.open();
+
   win.document.write(`
     <!doctype html>
     <html lang="ar" dir="rtl">
     <head>
       <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
       <title>${esc(title)}</title>
 
       <style>
         @page {
           size: 80mm auto;
-          margin: 4mm;
+          margin: 3mm;
+        }
+
+        * {
+          box-sizing: border-box;
         }
 
         body {
-          font-family: Tahoma, Arial;
+          font-family: Tahoma, Arial, sans-serif;
           width: 72mm;
           margin: 0 auto;
-          color: #111;
+          padding: 5px 2px;
+          color: #211c17;
           font-size: 12px;
+          background: #fff;
           position: relative;
         }
 
         body:before {
-          content: 'SOVA CAFE';
+          content: "S";
           position: fixed;
-          inset: 42% 0 auto;
+          top: 35%;
+          left: 0;
+          right: 0;
           text-align: center;
-          font-size: 30px;
-          font-weight: 900;
-          letter-spacing: 2px;
-          color: rgba(183,149,93,.13);
-          transform: rotate(-28deg);
+          font-family: Georgia, serif;
+          font-size: 145px;
+          font-weight: bold;
+          color: rgba(183,149,93,.10);
+          transform: rotate(-15deg);
           z-index: 0;
           pointer-events: none;
         }
@@ -720,26 +799,79 @@ function printDoc(title, body, existingWindow = null) {
           z-index: 1;
         }
 
+        .brand {
+          text-align: center;
+          padding: 5px 0 10px;
+          border-bottom: 2px solid #b7955d;
+          margin-bottom: 10px;
+        }
+
+        .brand-mark {
+          width: 76px;
+          height: 76px;
+          margin: 0 auto 4px;
+        }
+
+        .brand-mark svg {
+          width: 100%;
+          height: 100%;
+        }
+
+        .brand-name {
+          font-family: Georgia, serif;
+          font-size: 25px;
+          font-weight: 900;
+          letter-spacing: 3px;
+          color: #9a773e;
+          line-height: 1.2;
+        }
+
+        .brand-sub {
+          font-size: 10px;
+          letter-spacing: 2px;
+          color: #211c17;
+          margin-top: 3px;
+        }
+
+        .brand-tag {
+          font-size: 8px;
+          letter-spacing: 1.4px;
+          color: #9a773e;
+          margin-top: 5px;
+        }
+
         h2 {
           text-align: center;
-          margin: 4px 0;
+          margin: 5px 0;
           color: #9a773e;
+          font-size: 17px;
         }
 
         p {
-          margin: 4px 0;
+          margin: 5px 0;
+          line-height: 1.6;
         }
 
         .line {
-          border-top: 1px dashed #333;
-          margin: 8px 0;
+          border-top: 1px dashed #9a773e;
+          margin: 9px 0;
         }
 
         .row {
           display: flex;
           justify-content: space-between;
-          gap: 8px;
-          margin: 5px 0;
+          align-items: flex-start;
+          gap: 7px;
+          margin: 7px 0;
+          line-height: 1.5;
+        }
+
+        .row span {
+          flex: 1;
+        }
+
+        .row b {
+          white-space: nowrap;
         }
 
         .center {
@@ -749,6 +881,38 @@ function printDoc(title, body, existingWindow = null) {
         .small {
           font-size: 10px;
         }
+
+        .total {
+          border: 1px solid #b7955d;
+          border-radius: 7px;
+          padding: 9px;
+          margin-top: 10px;
+          background: rgba(183,149,93,.08);
+          font-size: 15px;
+        }
+
+        .thanks {
+          text-align: center;
+          margin-top: 15px;
+          padding-top: 9px;
+          border-top: 1px solid #b7955d;
+          font-weight: bold;
+          color: #9a773e;
+        }
+
+        .footer {
+          text-align: center;
+          font-size: 9px;
+          color: #777;
+          margin-top: 6px;
+        }
+
+        @media print {
+          body {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+        }
       </style>
     </head>
 
@@ -757,8 +921,10 @@ function printDoc(title, body, existingWindow = null) {
 
       <script>
         window.onload = () => {
-          window.print();
-          setTimeout(() => window.close(), 700);
+          setTimeout(() => {
+            window.print();
+            setTimeout(() => window.close(), 900);
+          }, 250);
         };
       <\/script>
     </body>
@@ -770,97 +936,120 @@ function printDoc(title, body, existingWindow = null) {
 
 function printReceipt(order, printWindow = null) {
   let items = order.items || [];
+
   if (typeof items === 'string') {
-    try { items = JSON.parse(items); } catch { items = []; }
+    try {
+      items = JSON.parse(items);
+    } catch {
+      items = [];
+    }
   }
+
   if (!Array.isArray(items)) items = [];
 
   const body = `
-    <div class="center"
-      style="font-size:26px;font-weight:900;color:#b7955d;letter-spacing:3px">
-      S
-    </div>
+    ${sovaBrand()}
 
-    <h2>SOVA CAFE</h2>
-
-    <p class="center">YOUR MOMENT. YOUR TASTE.</p>
+    <h2>فاتورة بيع</h2>
 
     <div class="line"></div>
 
     <p>رقم الفاتورة: ${esc(order.order_number)}</p>
-    <p>العميل: ${esc(order.customer)}</p>
-    <p>النوع: ${esc(order.order_type)}</p>
+    <p>العميل: ${esc(order.customer || 'عميل نقدي')}</p>
+    <p>نوع الطلب: ${esc(order.order_type || '-')}</p>
+    <p>طريقة الدفع: ${esc(order.method || '-')}</p>
     <p>التاريخ: ${new Date().toLocaleString('ar-EG')}</p>
 
     <div class="line"></div>
 
+    <div class="row">
+      <b>الصنف</b>
+      <b>الإجمالي</b>
+    </div>
+
     ${items.map(item => {
-      const qty = item.quantity || item.qty || 1;
+      const qty = toNumber(item.quantity || item.qty || 1);
+      const price = toNumber(item.price);
 
       return `
         <div class="row">
           <span>${esc(item.name)} × ${qty}</span>
-          <b>${money(Number(item.price) * qty)}</b>
+          <b>${money(price * qty)}</b>
         </div>
       `;
     }).join('')}
 
     <div class="line"></div>
 
-    <div class="row">
-      <b>الإجمالي</b>
-      <b>${money(order.total)}</b>
+    <div class="total">
+      <div class="row">
+        <b>الإجمالي النهائي</b>
+        <b>${money(order.total)}</b>
+      </div>
     </div>
 
-    <p class="center">شكراً لزيارتكم ❤️</p>
+    <div class="thanks">
+      شكراً لزيارتكم ❤️
+    </div>
+
+    <div class="footer">
+      SOVA CAFE · YOUR MOMENT. YOUR TASTE.
+    </div>
   `;
 
-  printDoc('SOVA Receipt', body, printWindow);
+  printDoc('SOVA CAFE - Receipt', body, printWindow);
 }
 
 function printKitchen(order) {
   let kitchenItems = order.items || [];
+
   if (typeof kitchenItems === 'string') {
-    try { kitchenItems = JSON.parse(kitchenItems); } catch { kitchenItems = []; }
+    try {
+      kitchenItems = JSON.parse(kitchenItems);
+    } catch {
+      kitchenItems = [];
+    }
   }
+
   if (!Array.isArray(kitchenItems)) kitchenItems = [];
 
   const body = `
-    <div class="center"
-      style="font-size:26px;font-weight:900;color:#b7955d;letter-spacing:3px">
-      S
-    </div>
+    ${sovaBrand()}
 
-    <h2>SOVA CAFE · المطبخ</h2>
+    <h2>تذكرة المطبخ</h2>
 
     <div class="line"></div>
 
-    <p>أوردر: ${esc(order.order_number)}</p>
+    <p>أوردر: ${esc(order.order_number || order.id)}</p>
 
     <p>
-      النوع: ${esc(order.order_type)}
+      النوع: ${esc(order.order_type || '-')}
       ${order.table_number
-        ? '· ترابيزة ' + esc(order.table_number)
+        ? ' · ترابيزة ' + esc(order.table_number)
         : ''}
     </p>
 
-    <p>العميل: ${esc(order.customer)}</p>
+    <p>العميل: ${esc(order.customer || 'عميل')}</p>
 
     <div class="line"></div>
 
     ${kitchenItems.map(item => `
       <div class="row">
         <b>${esc(item.name)}</b>
-        <b>× ${item.quantity || item.qty || 1}</b>
+        <b>× ${toNumber(item.quantity || item.qty || 1)}</b>
       </div>
     `).join('')}
 
     <div class="line"></div>
 
-    <p>ملاحظات: ${esc(order.notes || '-')}</p>
+    <p><b>ملاحظات:</b> ${esc(order.notes || '-')}</p>
+
+    <div class="thanks">
+      SOVA CAFE
+    </div>
   `;
 
-  printDoc('SOVA Kitchen', body);
+  printDoc('SOVA CAFE - Kitchen', body);
 }
 
 /* =========================
@@ -934,14 +1123,19 @@ async function loadOrders() {
     return;
   }
 
-  // Supabase may return JSON columns as arrays or serialized JSON strings.
-  // Normalize items so the orders, kitchen and printing views never crash.
   orders = (data || []).map(order => {
     let items = order?.items ?? [];
+
     if (typeof items === 'string') {
-      try { items = JSON.parse(items); } catch { items = []; }
+      try {
+        items = JSON.parse(items);
+      } catch {
+        items = [];
+      }
     }
+
     if (!Array.isArray(items)) items = [];
+
     return { ...order, items };
   });
 
@@ -1066,6 +1260,7 @@ if ($('kitchenList')) {
     if (!updateButton) return;
 
     const id = updateButton.dataset.kupdate;
+
     const select = document.querySelector(
       `[data-status="${CSS.escape(id)}"]`
     );
@@ -1248,8 +1443,6 @@ if ($('productForm')) {
       image: imageUrl
     };
 
-    // New products are active by default. Editing preserves their current
-    // visibility instead of unexpectedly re-showing a hidden product.
     if (!id) row.active = true;
 
     const button = $('saveProduct');
@@ -1591,8 +1784,6 @@ if ($('refreshReports')) {
    TABS
 ========================= */
 
-// Bind navigation by data-view itself. This works whether the tab wrapper
-// has id="tabs", class="tabs", or another container name.
 document.addEventListener('click', e => {
   const button = e.target.closest('[data-view]');
   if (!button) return;
@@ -1603,7 +1794,13 @@ document.addEventListener('click', e => {
 
   document.querySelectorAll('[data-view]').forEach(el => {
     el.classList.toggle('active', el === button);
-    if (el.tagName === 'BUTTON') el.setAttribute('aria-selected', el === button ? 'true' : 'false');
+
+    if (el.tagName === 'BUTTON') {
+      el.setAttribute(
+        'aria-selected',
+        el === button ? 'true' : 'false'
+      );
+    }
   });
 
   document.querySelectorAll('.view').forEach(el => {
@@ -1619,10 +1816,12 @@ document.addEventListener('click', e => {
     });
   }
 
-  if (view === 'reports') reports().catch(err => {
-    console.error('REPORTS ERROR:', err);
-    toast('تعذر تحميل التقارير');
-  });
+  if (view === 'reports') {
+    reports().catch(err => {
+      console.error('REPORTS ERROR:', err);
+      toast('تعذر تحميل التقارير');
+    });
+  }
 
   if (view === 'orders' || view === 'kitchen') {
     loadOrders().catch(err => {
@@ -1645,15 +1844,20 @@ window.addEventListener('online', () => {
 
 window.addEventListener('offline', setOnline);
 
-
 window.addEventListener('error', event => {
   console.error('SOVA UNHANDLED ERROR:', event.error || event.message);
-  if (appStarted) toast('حصل خطأ في أحد الأزرار. راجع رسالة الخطأ أو أعد تحميل الصفحة.');
+
+  if (appStarted) {
+    toast('حصل خطأ في أحد الأزرار. راجع رسالة الخطأ أو أعد تحميل الصفحة.');
+  }
 });
 
 window.addEventListener('unhandledrejection', event => {
   console.error('SOVA UNHANDLED PROMISE:', event.reason);
-  if (appStarted) toast('تعذر تنفيذ العملية. تحقق من الاتصال والصلاحيات.');
+
+  if (appStarted) {
+    toast('تعذر تنفيذ العملية. تحقق من الاتصال والصلاحيات.');
+  }
 });
 
 /* =========================
