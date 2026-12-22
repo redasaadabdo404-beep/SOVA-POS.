@@ -7,7 +7,7 @@
   <meta name="description" content="SOVA CAFE Point of Sale">
   <title>SOVA POS</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=sova-pos-fix-20261222">
 </head>
 <body>
   <header class="topbar">
@@ -18,7 +18,6 @@
       <button id="logoutBtn" class="ghost" hidden>خروج</button>
     </div>
   </header>
-
   <main>
     <section id="loginScreen" class="login-wrap">
       <div class="login-card">
@@ -34,7 +33,6 @@
         </form>
       </div>
     </section>
-
     <section id="posScreen" hidden>
       <div class="welcome-row">
         <div><p class="eyebrow">نقطة البيع</p><h1>أهلاً بيك في SOVA</h1><p class="muted">اختار المنتجات واضغط إضافة للفاتورة.</p></div>
@@ -57,7 +55,6 @@
       </div>
     </section>
   </main>
-
   <div id="checkoutModal" class="modal" hidden>
     <form id="checkoutForm" class="modal-card">
       <button type="button" id="closeModal" class="modal-close">×</button>
@@ -73,9 +70,8 @@
       <p id="checkoutMessage" class="message"></p>
     </form>
   </div>
-
   <div id="toast" class="toast" role="status"></div>
   <footer>© SOVA CAFE · نظام الكاشير</footer>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=sova-pos-fix-20261222"></script>
 </body>
 </html>

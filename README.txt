@@ -1,17 +1,9 @@
-SOVA POS - النسخة الأولية
+SOVA POS - patched files
 
-1) ارفع محتويات المجلد إلى مستودع GitHub جديد مستقل، مثل SOVA-POS.
-2) في config.js تأكد من SUPABASE_URL، وضع نفس مفتاح Publishable أو anon المستخدم في موقع SOVA.
-   لا تستخدم Service Role أو Secret key.
-3) فعّل GitHub Pages للمستودع من Settings > Pages > Deploy from branch > main > /(root).
-4) افتح رابط الموقع بوجود الإنترنت وسجّل الدخول بحساب الإدارة الحالي الذي لديه app_metadata.role = admin.
-5) حمّل المنيو مرة واحدة. بعد ذلك يمكن فتح شاشة البيع والمنيو المحفوظة بدون إنترنت على نفس الجهاز.
-6) الطلبات التي تتم بدون إنترنت تحفظ في قائمة انتظار محلية على نفس الجهاز، وتحاول المزامنة تلقائياً عند عودة الاتصال.
+Replace these files in the GitHub repository root:
+index.html, styles.css, app.js, config.js, sw.js
 
-ملاحظات مهمة:
-- هذه نسخة تأسيسية للاختبار، وليست اعتماداً نهائياً للتشغيل التجاري قبل اختبارها على أجهزة المحل والطابعات.
-- تسجيل الدخول لأول مرة يحتاج إنترنت.
-- كل جهاز له قائمة طلبات محلية منفصلة؛ لم يتم بناء مزامنة لحظية بين أجهزة الكاشير في هذه النسخة.
-- إذا فشل إدخال الطلب بسبب سياسات RLS أو قيود جدول orders، راجع سياسات Supabase الحالية ولا توسع الصلاحيات بشكل عام.
-- الطباعة، تقارير المبيعات، الطاولات، المستخدمون المتعددون، ومزامنة متعددة الأجهزة مراحل تالية.
-- لا تغيّر جداول products أو orders الحالية.
+Keep your existing manifest.webmanifest and any icons/assets.
+Then commit to main and wait for GitHub Pages deployment.
+
+Note: the supplied Supabase Publishable key is intended for browser use. Ensure Supabase RLS policies are configured correctly. This patch does not modify your database schema.
