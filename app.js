@@ -1,3 +1,4 @@
+
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
@@ -7,7 +8,22 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 const $ = id => document.getElementById(id);
 
-const money = n => `${Number(n || 0).toLocaleString('ar-EG')} ج.م`;
+function toNumber(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  let text = String(value ?? '').trim();
+  const arabic = '٠١٢٣٤٥٦٧٨٩';
+  text = text.replace(/[٠-٩]/g, d => String(arabic.indexOf(d)))
+             .replace(/٫/g, '.')
+             .replace(/٬/g, ',')
+             .replace(/[^0-9.,-]/g, '');
+  if (text.includes(',') && !text.includes('.')) text = text.replace(/,/g, '');
+  else text = text.replace(/,/g, '');
+  const number = Number(text);
+  return Number.isFinite(number) ? number : 0;
+}
+
+const money = n =>
+  `${toNumber(n).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ج.م`;
 
 const esc = s =>
   String(s ?? '').replace(/[&<>"']/g, c => ({
@@ -50,6 +66,7 @@ try {
 
 let busy = false;
 let appStarted = false;
+let authReady = false;
 
 /* =========================
    GENERAL HELPERS
@@ -58,20 +75,6 @@ let appStarted = false;
 function msg(id, text) {
   const el = $(id);
   if (el) el.textContent = text || '';
-}
-
-function withTimeout(promise, ms, label) {
-  let timer;
-
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(label || 'انتهت مهلة الاتصال بالخادم')),
-      ms
-    );
-  });
-
-  return Promise.race([promise, timeout])
-    .finally(() => clearTimeout(timer));
 }
 
 function toast(text) {
@@ -87,12 +90,7 @@ function toast(text) {
 }
 
 function saveQueue() {
-  try {
-    localStorage.setItem(QUEUE, JSON.stringify(pending));
-  } catch (err) {
-    console.error('LOCAL QUEUE SAVE ERROR:', err);
-    toast('تعذر حفظ الطلب محليًا على هذا الجهاز');
-  }
+  localStorage.setItem(QUEUE, JSON.stringify(pending));
 }
 
 function canManage() {
@@ -166,6 +164,7 @@ function showApp() {
 
   setOnline();
 
+  // تحميل الأقسام والطلبات لا يمنع ظهور لوحة الكاشير
   loadProducts().catch(err => {
     console.error('Products loading error:', err);
   });
@@ -212,11 +211,11 @@ if (loginForm) {
     msg('loginMsg', 'جاري تسجيل الدخول...');
 
     try {
-      const { data, error } = await withTimeout(
-        supabase.auth.signInWithPassword({ email, password }),
-        20000,
-        'تسجيل الدخول لم يستجب خلال 20 ثانية. افحص الإنترنت وإعدادات Supabase في config.js'
-      );
+      const { data, error } =
+        await supabase.auth.signInWithPassword({
+          email,
+          password
+        });
 
       if (error) throw error;
 
@@ -276,44 +275,45 @@ if ($('logoutBtn')) {
   });
 }
 
+/* استعادة الجلسة عند فتح الموقع */
 async function restoreSession() {
   try {
-    msg('loginMsg', 'جاري التحقق من الجلسة...');
-
-    const { data, error } = await withTimeout(
-      supabase.auth.getSession(),
-      12000,
-      'الاتصال بـ Supabase استغرق وقتًا طويلًا. راجع الإنترنت وإعدادات config.js'
-    );
+    const { data, error } = await supabase.auth.getSession();
 
     if (error) throw error;
 
     if (data?.session?.user) {
       await activateSession(data.session.user);
-      msg('loginMsg', '');
     } else {
       showLogin();
-      msg('loginMsg', '');
     }
 
   } catch (err) {
     console.error('SESSION RESTORE ERROR:', err);
+    msg('loginMsg', 'تعذر استعادة الجلسة: ' + err.message);
     showLogin();
-    msg(
-      'loginMsg',
-      'تعذر استعادة الجلسة: ' + (err?.message || 'خطأ غير معروف')
-    );
+
+  } finally {
+    authReady = true;
   }
 }
 
-supabase.auth.onAuthStateChange((event) => {
+supabase.auth.onAuthStateChange((event, session) => {
+  if (!authReady) return;
+
   if (event === 'SIGNED_OUT') {
     user = null;
     role = 'cashier';
     appStarted = false;
-    cart = [];
-    renderCart();
     showLogin();
+    return;
+  }
+
+  if (session?.user && !appStarted) {
+    activateSession(session.user).catch(err => {
+      console.error('AUTH STATE ERROR:', err);
+      msg('loginMsg', 'تعذر فتح لوحة الكاشير: ' + err.message);
+    });
   }
 });
 
@@ -433,7 +433,7 @@ if ($('productGrid')) {
     if (found) {
       found.qty++;
     } else {
-      cart.push({ ...product, qty: 1 });
+      cart.push({ ...product, price: toNumber(product.price), qty: 1 });
     }
 
     renderCart();
@@ -446,13 +446,13 @@ if ($('productGrid')) {
 
 function totals() {
   const subtotal = cart.reduce(
-    (sum, p) => sum + Number(p.price) * p.qty,
+    (sum, p) => sum + toNumber(p.price) * Math.max(0, toNumber(p.qty)),
     0
   );
 
   const discount = Math.min(
     subtotal,
-    Math.max(0, Number($('discount')?.value) || 0)
+    Math.max(0, toNumber($('discount')?.value))
   );
 
   return {
@@ -506,7 +506,7 @@ if ($('cartItems')) {
 
     if (!product) return;
 
-    product.qty += Number(button.dataset.d);
+    product.qty = Math.max(0, toNumber(product.qty) + toNumber(button.dataset.d));
 
     cart = cart.filter(p => p.qty > 0);
     renderCart();
@@ -572,18 +572,25 @@ function makeOrder() {
 
   return {
     order_number: `SOVA-POS-${Date.now()}`,
+
     customer: $('customer')?.value.trim() || 'عميل نقدي',
+
     phone: $('phone')?.value.trim() || null,
+
     address: type === 'دليفري' ? address : null,
+
     order_type: type,
+
     method: $('payment')?.value || 'نقدي',
+
     table_number: type === 'داخل الكافيه' ? table : null,
+
     notes: $('notes')?.value.trim() || '',
 
     items: cart.map(p => ({
       id: p.id,
       name: p.name,
-      price: Number(p.price),
+      price: toNumber(p.price),
       quantity: p.qty,
       qty: p.qty
     })),
@@ -596,72 +603,66 @@ function makeOrder() {
 if ($('checkoutForm')) {
   $('checkoutForm').addEventListener('submit', async e => {
     e.preventDefault();
-
     if (!cart.length) return;
 
     const order = makeOrder();
-
-    if (
-      order.order_type === 'داخل الكافيه' &&
-      !order.table_number
-    ) {
+    if (!Number.isFinite(order.total) || order.total < 0) {
+      msg('checkoutMsg', 'راجع أسعار المنتجات والخصم قبل الحفظ');
+      return;
+    }
+    if (order.order_type === 'داخل الكافيه' && !order.table_number) {
       msg('checkoutMsg', 'اكتب رقم الترابيزة');
       return;
     }
-
-    if (
-      order.order_type === 'دليفري' &&
-      !order.address
-    ) {
+    if (order.order_type === 'دليفري' && !order.address) {
       msg('checkoutMsg', 'اكتب عنوان التوصيل');
       return;
     }
 
     const button = $('completeSale');
+    const oldText = button?.textContent || 'حفظ وطباعة الفاتورة';
+    // فتح نافذة الطباعة قبل انتظار الشبكة حتى لا يمنعها متصفح الهاتف.
+    let printWindow = null;
+    try { printWindow = window.open('', '_blank', 'width=420,height=700'); } catch (_) {}
 
-    if (button) button.disabled = true;
-
-    msg('checkoutMsg', 'جاري حفظ الطلب...');
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'جاري حفظ البيع...';
+    }
+    msg('checkoutMsg', 'جاري حفظ الطلب، من فضلك ما تقفلش الصفحة...');
 
     try {
       if (!navigator.onLine) {
         pending.push(order);
         saveQueue();
         toast('اتحفظ الطلب على الجهاز وسيتم إرساله عند عودة الإنترنت');
-
       } else {
-        const { error } = await supabase
-          .from('orders')
-          .insert([order]);
-
+        const { error } = await supabase.from('orders').insert([order]);
         if (error) throw error;
-
-        toast('تم حفظ الطلب على قاعدة البيانات');
+        toast('تم حفظ الطلب بنجاح');
       }
 
       cart = [];
       renderCart();
-
       $('checkoutForm').reset();
+      if ($('customer')) $('customer').value = 'عميل نقدي';
+      if ($('discount')) $('discount').value = '0';
       updateOrderType();
-
       safeSetHidden('checkoutModal', true);
 
-      printReceipt(order);
-      loadOrders();
-
+      printReceipt(order, printWindow);
+      loadOrders().catch(err => console.error('LOAD ORDERS AFTER SALE:', err));
       msg('checkoutMsg', '');
-
     } catch (err) {
       console.error('CHECKOUT ERROR:', err);
-
-      msg(
-        'checkoutMsg',
-        'تعذر حفظ الطلب: ' + (err.message || 'خطأ غير معروف')
-      );
-
+      if (printWindow && !printWindow.closed) printWindow.close();
+      msg('checkoutMsg', 'تعذر حفظ الطلب: ' + (err?.message || 'خطأ غير معروف'));
+      toast('البيع لم يُحفظ؛ راجع رسالة الخطأ');
     } finally {
-      if (button) button.disabled = false;
+      if (button) {
+        button.disabled = false;
+        button.textContent = oldText;
+      }
     }
   });
 }
@@ -670,15 +671,16 @@ if ($('checkoutForm')) {
    PRINTING
 ========================= */
 
-function printDoc(title, body) {
-  const win = window.open(
-    '',
-    '_blank',
-    'width=420,height=700'
-  );
+function printDoc(title, body, existingWindow = null) {
+  const win = existingWindow || window.open('', '_blank', 'width=420,height=700');
 
   if (!win) {
     toast('اسمح بالنوافذ المنبثقة للطباعة');
+    return;
+  }
+
+  if (!win) {
+    toast('تم حفظ البيع، لكن المتصفح منع نافذة الطباعة. اسمح بالنوافذ المنبثقة.');
     return;
   }
 
@@ -771,8 +773,12 @@ function printDoc(title, body) {
   win.document.close();
 }
 
-function printReceipt(order) {
-  const items = order.items || [];
+function printReceipt(order, printWindow = null) {
+  let items = order.items || [];
+  if (typeof items === 'string') {
+    try { items = JSON.parse(items); } catch { items = []; }
+  }
+  if (!Array.isArray(items)) items = [];
 
   const body = `
     <div class="center"
@@ -814,10 +820,16 @@ function printReceipt(order) {
     <p class="center">شكراً لزيارتكم ❤️</p>
   `;
 
-  printDoc('SOVA Receipt', body);
+  printDoc('SOVA Receipt', body, printWindow);
 }
 
 function printKitchen(order) {
+  let kitchenItems = order.items || [];
+  if (typeof kitchenItems === 'string') {
+    try { kitchenItems = JSON.parse(kitchenItems); } catch { kitchenItems = []; }
+  }
+  if (!Array.isArray(kitchenItems)) kitchenItems = [];
+
   const body = `
     <div class="center"
       style="font-size:26px;font-weight:900;color:#b7955d;letter-spacing:3px">
@@ -841,7 +853,7 @@ function printKitchen(order) {
 
     <div class="line"></div>
 
-    ${(order.items || []).map(item => `
+    ${kitchenItems.map(item => `
       <div class="row">
         <b>${esc(item.name)}</b>
         <b>× ${item.quantity || item.qty || 1}</b>
@@ -927,7 +939,16 @@ async function loadOrders() {
     return;
   }
 
-  orders = data || [];
+  // Supabase may return JSON columns as arrays or serialized JSON strings.
+  // Normalize items so the orders, kitchen and printing views never crash.
+  orders = (data || []).map(order => {
+    let items = order?.items ?? [];
+    if (typeof items === 'string') {
+      try { items = JSON.parse(items); } catch { items = []; }
+    }
+    if (!Array.isArray(items)) items = [];
+    return { ...order, items };
+  });
 
   renderOrders();
   renderKitchen();
@@ -1229,9 +1250,12 @@ if ($('productForm')) {
       name,
       category: productCategory,
       price,
-      image: imageUrl,
-      active: true
+      image: imageUrl
     };
+
+    // New products are active by default. Editing preserves their current
+    // visibility instead of unexpectedly re-showing a hidden product.
+    if (!id) row.active = true;
 
     const button = $('saveProduct');
 
@@ -1572,37 +1596,46 @@ if ($('refreshReports')) {
    TABS
 ========================= */
 
-if ($('tabs')) {
-  $('tabs').addEventListener('click', e => {
-    const button = e.target.closest('[data-view]');
-    if (!button) return;
+// Bind navigation by data-view itself. This works whether the tab wrapper
+// has id="tabs", class="tabs", or another container name.
+document.addEventListener('click', e => {
+  const button = e.target.closest('[data-view]');
+  if (!button) return;
 
-    document.querySelectorAll('.tab').forEach(el => {
-      el.classList.toggle('active', el === button);
-    });
+  const view = button.dataset.view;
+  const target = $(`view-${view}`);
+  if (!target) return;
 
-    document.querySelectorAll('.view').forEach(el => {
-      el.classList.toggle(
-        'active',
-        el.id === `view-${button.dataset.view}`
-      );
-    });
-
-    const view = button.dataset.view;
-
-    if (view === 'menu' && canManage()) {
-      renderAdminProducts();
-    }
-
-    if (view === 'reports') {
-      reports();
-    }
-
-    if (view === 'orders' || view === 'kitchen') {
-      loadOrders();
-    }
+  document.querySelectorAll('[data-view]').forEach(el => {
+    el.classList.toggle('active', el === button);
+    if (el.tagName === 'BUTTON') el.setAttribute('aria-selected', el === button ? 'true' : 'false');
   });
-}
+
+  document.querySelectorAll('.view').forEach(el => {
+    const active = el.id === `view-${view}`;
+    el.classList.toggle('active', active);
+    el.hidden = !active;
+  });
+
+  if (view === 'menu' && canManage()) {
+    renderAdminProducts().catch(err => {
+      console.error('ADMIN MENU ERROR:', err);
+      toast('تعذر تحميل إدارة المنتجات: ' + (err.message || 'خطأ غير معروف'));
+    });
+  }
+
+  if (view === 'reports') reports().catch(err => {
+    console.error('REPORTS ERROR:', err);
+    toast('تعذر تحميل التقارير');
+  });
+
+  if (view === 'orders' || view === 'kitchen') {
+    loadOrders().catch(err => {
+      console.error('ORDERS VIEW ERROR:', err);
+      toast('تعذر تحميل الطلبات');
+    });
+  }
+});
 
 /* =========================
    CONNECTION EVENTS
@@ -1617,6 +1650,17 @@ window.addEventListener('online', () => {
 
 window.addEventListener('offline', setOnline);
 
+
+window.addEventListener('error', event => {
+  console.error('SOVA UNHANDLED ERROR:', event.error || event.message);
+  if (appStarted) toast('حصل خطأ في أحد الأزرار. راجع رسالة الخطأ أو أعد تحميل الصفحة.');
+});
+
+window.addEventListener('unhandledrejection', event => {
+  console.error('SOVA UNHANDLED PROMISE:', event.reason);
+  if (appStarted) toast('تعذر تنفيذ العملية. تحقق من الاتصال والصلاحيات.');
+});
+
 /* =========================
    START APP
 ========================= */
@@ -1627,11 +1671,8 @@ renderCart();
 
 restoreSession().catch(err => {
   console.error('SOVA START ERROR:', err);
+  msg('loginMsg', 'تعذر تشغيل النظام: ' + err.message);
   showLogin();
-  msg(
-    'loginMsg',
-    'تعذر تشغيل النظام: ' + (err?.message || 'خطأ غير معروف')
-  );
 });
 
 /* تحديث الطلبات لحظيًا */
@@ -1648,4 +1689,4 @@ const channel = supabase
       if (appStarted) loadOrders();
     }
   )
-  .subscribe(); 
+  .subscribe();
